@@ -8,6 +8,8 @@ BenchPass guides you through a simple, step-by-step browser workspace so you can
 
 **Live App:** [https://benchpass.vercel.app](https://benchpass.vercel.app)
 
+![BenchPass — from breadboard and multimeter check to custom PCB and 3D enclosure](assets/benchpass-intro.jpg)
+
 ---
 
 ## How It Works (6 Simple Steps)
@@ -85,6 +87,5 @@ node scripts/serial-bridge.mjs --demo
 - `packages/` — Core schemas, safety rules, and tutoring guardrails
 - `workers/` — Optional Docker containers for `KiCad` DRC and `build123d` STEP CAD export
 - `scripts/` — Dev launcher, serial bridge, and license attribution generator
-- `docs/` — [PRD](docs/PRD_v0.1.md), [Open-Source Stack](docs/OPEN_SOURCE_STACK.md), and [Validation Plan](docs/VALIDATION_PLAN.md)
 - `spikes/` — Technical feasibility prototypes
 - [NOTICE](NOTICE) — Third-party open-source license attributions

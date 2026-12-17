@@ -1136,13 +1136,40 @@ export const App: React.FC = () => {
           <button
             type="button"
             className="bp-brand-mark"
+            aria-label="BenchPass"
             onClick={() => {
               setActiveTab('S0');
               setS0Phase('landing');
             }}
             title="Go to Home (Step 1)"
           >
-            BenchPass
+            <svg
+              className="bp-brand-icon"
+              width="26"
+              height="26"
+              viewBox="0 0 32 32"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true"
+            >
+              <rect x="6" y="6" width="20" height="20" rx="5" fill="var(--bp-accent)" />
+              <path
+                d="M11 3v3M21 3v3M11 26v3M21 26v3M3 11h3M3 21h3M26 11h3M26 21h3"
+                stroke="var(--bp-accent)"
+                strokeWidth="2.1"
+                strokeLinecap="round"
+              />
+              <path
+                d="M11.2 16.4l3.1 3.1 6.7-7"
+                stroke="var(--bp-accent-ink)"
+                strokeWidth="2.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            <span className="bp-brand-wordmark">
+              Bench<span className="bp-brand-pass">Pass</span>
+            </span>
           </button>
           <span className="bp-tagline">
             Bench-first rapid prototyping: from idea to lab-ready hardware
