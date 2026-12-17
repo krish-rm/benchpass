@@ -41,7 +41,7 @@ test.describe('BenchPass End-to-End S0 -> S5 Browser Walkthrough', () => {
     // S1: ngspice WASM simulation + isolated circuitjs1 GPL iframe (visible directly on stage)
     await page.getByRole('button', { name: /Next: Step 2/i }).click();
     await page.getByRole('button', { name: 'Run Power Stress Test' }).click();
-    await expect(page.getByRole('button', { name: /2\. Power Safety/i })).toHaveClass(/done/, {
+    await expect(page.getByRole('button', { name: /✓ Power Safety/i })).toBeVisible({
       timeout: 30_000,
     });
 
@@ -85,7 +85,7 @@ test.describe('BenchPass End-to-End S0 -> S5 Browser Walkthrough', () => {
     // Log post-power V3P3 rail reading (Check 6/7)
     await page.getByPlaceholder(/Measure V3P3 after power on/i).fill('3.31');
     await page.getByRole('button', { name: 'Log V3P3 Voltage' }).click();
-    await expect(page.getByRole('button', { name: /3\. Wire & Multimeter/i })).toHaveClass(/done/);
+    await expect(page.getByRole('button', { name: /✓ Wire & Multimeter/i })).toBeVisible();
 
     // S3: Verify starter Arduino .ino drawer, load Demo Data, and pass Metric Gate G3
     await page.getByRole('button', { name: /Next: Step 4/i }).click();
@@ -99,13 +99,13 @@ test.describe('BenchPass End-to-End S0 -> S5 Browser Walkthrough', () => {
 
     await page.getByRole('button', { name: /Score Live USB Reading/i }).click();
     await expect(page.getByText('PROVEN ✓')).toBeVisible();
-    await expect(page.getByRole('button', { name: /4\. USB Test & Proof/i })).toHaveClass(/done/);
+    await expect(page.getByRole('button', { name: /✓ USB Test & Proof/i })).toBeVisible();
 
     // S4: Build real generic 2-layer Carrier PCB & verify Gerbers
     await page.getByRole('button', { name: /Next: Step 5/i }).click();
     await page.getByRole('button', { name: 'Create Circuit Board Files' }).click();
     await expect(page.getByText('0 errors', { exact: true })).toBeVisible({ timeout: 45_000 });
-    await expect(page.getByRole('button', { name: /5\. Optional PCB/i })).toHaveClass(/done/);
+    await expect(page.getByRole('button', { name: /✓ Optional PCB/i })).toBeVisible();
 
     await page.getByRole('button', { name: 'Verify Files (KiCad/Gerber)' }).click();
     await expect(page.getByText(/Gerber Layers: ALL PRESENT ✓/)).toBeVisible();
@@ -126,6 +126,9 @@ test.describe('BenchPass End-to-End S0 -> S5 Browser Walkthrough', () => {
 
     await page.getByRole('button', { name: '2. Generate 1-Page Fab Lab Brief' }).click();
     await expect(page.getByRole('button', { name: /Co-Pilot \(100% Ready\)/i })).toBeVisible();
+    await expect(page.getByTestId('brief-enclosure-thumb')).toBeVisible();
+    await expect(page.getByTestId('brief-pcb-thumb')).toBeVisible();
+    await expect(page.getByTestId('brief-pcb-thumb').locator('svg').first()).toBeVisible();
 
     // Also test Laser Cut DXF enclosure generation (Phase 2 V1)
     await page.locator('#s5-process').selectOption('laser');
@@ -184,8 +187,18 @@ test.describe('BenchPass End-to-End S0 -> S5 Browser Walkthrough', () => {
     await expect(page.getByText('APPROVED', { exact: true }).first()).toBeVisible();
 
     await page.getByRole('button', { name: 'Create Assembly Checklist' }).click();
+    const tinyPng = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+      'base64',
+    );
+    await page
+      .locator('label:has-text("Choose Photo") input[type="file"]')
+      .first()
+      .setInputFiles({ name: 'bench-step1.png', mimeType: 'image/png', buffer: tinyPng });
+    await expect(page.getByAltText('Assembly step 1 wiring preview')).toBeVisible();
     await page.getByRole('button', { name: 'Verify Photo & Mark Done' }).first().click();
     await expect(page.getByText('Photo Verified ✓').first()).toBeVisible();
+    await expect(page.getByAltText('Verified assembly step 1 photo')).toBeVisible();
 
     await page.getByRole('button', { name: '← Back to Build Step' }).click();
     await expect(page.getByText('Step 6: Create Your 3D Case & 1-Page Fab Lab Brief')).toBeVisible();
@@ -227,13 +240,13 @@ test.describe('BenchPass End-to-End S0 -> S5 Browser Walkthrough', () => {
     await expect(page.getByText('MAX98357AETE+T', { exact: true })).toBeVisible();
     await expect(page.getByText(/Mini 3W 4Ω \/ 8Ω Enclosed Speaker/i)).toBeVisible();
     await expect(page.getByText('All Parts Compatible ✓')).toBeVisible();
-    await expect(page.getByRole('button', { name: /1\. Idea & Buy Kit/i })).toHaveClass(/done/);
+    await expect(page.getByRole('button', { name: /✓ Idea & Buy Kit/i })).toBeVisible();
 
     // S1: Dual-rail Power Stress Test (V3P3 + VBUS 5 V for speaker amp) passes ngspice WASM
     await page.getByRole('button', { name: /Next: Step 2/i }).click();
     await expect(page.getByText('VBUS', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Run Power Stress Test' }).click();
-    await expect(page.getByRole('button', { name: /2\. Power Safety/i })).toHaveClass(/done/, {
+    await expect(page.getByRole('button', { name: /✓ Power Safety/i })).toBeVisible({
       timeout: 30_000,
     });
 
@@ -260,7 +273,7 @@ test.describe('BenchPass End-to-End S0 -> S5 Browser Walkthrough', () => {
     await expect(page.getByText('6. Turn Power On & Verify 3.3 V Rail')).toBeVisible();
     await page.getByPlaceholder(/Measure V3P3 after power on/i).fill('3.31');
     await page.getByRole('button', { name: 'Log V3P3 Voltage' }).click();
-    await expect(page.getByRole('button', { name: /3\. Wire & Multimeter/i })).toHaveClass(/done/);
+    await expect(page.getByRole('button', { name: /✓ Wire & Multimeter/i })).toBeVisible();
 
     // S3: USB Test & Proof (AUDIO_KHZ=16 >= 16 kHz, clean I2S/GPIO status without false I2C mismatch)
     await page.getByRole('button', { name: /Next: Step 4/i }).click();
@@ -269,13 +282,13 @@ test.describe('BenchPass End-to-End S0 -> S5 Browser Walkthrough', () => {
     await expect(page.getByText('audio_khz: 16')).toBeVisible();
     await page.getByRole('button', { name: /Score Live USB Reading/i }).click();
     await expect(page.getByText('PROVEN ✓')).toBeVisible();
-    await expect(page.getByRole('button', { name: /4\. USB Test & Proof/i })).toHaveClass(/done/);
+    await expect(page.getByRole('button', { name: /✓ USB Test & Proof/i })).toBeVisible();
 
     // S4: Optional Custom PCB generation on custom chatbot BOM
     await page.getByRole('button', { name: /Next: Step 5/i }).click();
     await page.getByRole('button', { name: 'Create Circuit Board Files' }).click();
     await expect(page.getByText('0 errors', { exact: true })).toBeVisible({ timeout: 45_000 });
-    await expect(page.getByRole('button', { name: /5\. Optional PCB/i })).toHaveClass(/done/);
+    await expect(page.getByRole('button', { name: /✓ Optional PCB/i })).toBeVisible();
 
     // S5: 3D Case + 1-Page Fab Lab Brief
     await page.getByRole('button', { name: /Next: Step 6/i }).click();
@@ -285,6 +298,9 @@ test.describe('BenchPass End-to-End S0 -> S5 Browser Walkthrough', () => {
     });
     await page.getByRole('button', { name: '2. Generate 1-Page Fab Lab Brief' }).click();
     await expect(page.getByRole('button', { name: /Co-Pilot \(100% Ready\)/i })).toBeVisible();
+    await expect(page.getByTestId('brief-enclosure-thumb')).toBeVisible();
+    await expect(page.getByTestId('brief-pcb-thumb')).toBeVisible();
+    await expect(page.getByTestId('brief-pcb-thumb').locator('svg').first()).toBeVisible();
 
     const mdDownloadPromise = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Download Brief (.md)' }).click();
@@ -293,6 +309,60 @@ test.describe('BenchPass End-to-End S0 -> S5 Browser Walkthrough', () => {
     await mdDownload.saveAs(mdPath);
     const mdContent = await fs.readFile(mdPath, 'utf8');
     expect(mdContent).toContain('# Fab Lab Job Brief');
+
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('renders responsive mobile layout (390x844) across landing, S1, S2 sub-stepper, and menus without horizontal overflow', async ({
+    page,
+  }) => {
+    const pageErrors: string[] = [];
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+
+    const assertNoOverflow = async () => {
+      const overflow = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+      }));
+      expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.innerWidth + 2);
+    };
+
+    await expect(page.getByRole('button', { name: /1\. Smart Plant Soil Monitor/i })).toBeVisible();
+    await assertNoOverflow();
+
+    // Overflow menu & Co-Pilot drawer work cleanly on narrow screens
+    await page.getByRole('button', { name: 'More ▾' }).click();
+    await expect(page.getByRole('button', { name: /Save File/i })).toBeVisible();
+    await page.getByRole('button', { name: 'More ▾' }).click();
+
+    await page.getByRole('button', { name: /Co-Pilot/i }).click();
+    await expect(page.getByRole('button', { name: /5\. Custom PCB/i })).toBeVisible();
+    await page.getByRole('button', { name: 'Close' }).click();
+
+    // Starter -> G0 Intake -> Bench Kit -> S1 -> S2 sub-stepper
+    await page.getByRole('button', { name: /1\. Smart Plant Soil Monitor/i }).click();
+    await expect(page.getByText('ADS1115IDGSR')).toBeVisible();
+    await assertNoOverflow();
+
+    await page.getByRole('button', { name: /Open Bench Kit & Shopping List/i }).click();
+    await expect(page.getByRole('button', { name: /✓ Idea & Buy Kit/i })).toBeVisible();
+    await assertNoOverflow();
+
+    await page.getByRole('button', { name: /Next: Step 2/i }).click();
+    await page.getByRole('button', { name: 'Run Power Stress Test' }).click();
+    await expect(page.getByRole('button', { name: /✓ Power Safety/i })).toBeVisible({
+      timeout: 30_000,
+    });
+    await assertNoOverflow();
+
+    await page.getByRole('button', { name: /Next: Step 3/i }).click();
+    await expect(page.getByText('3-Minute Pre-Power Safety Gate')).toBeVisible();
+    await page.getByRole('tab', { name: /2\. Short Ω/i }).click();
+    await expect(page.getByPlaceholder('Enter multimeter Ω reading (e.g. 15000)')).toBeVisible();
+    await assertNoOverflow();
 
     expect(pageErrors).toEqual([]);
   });

@@ -55,8 +55,35 @@ export const CollaborateTab: React.FC<CollaborateTabProps> = ({
   const [reviewComment, setReviewComment] = useState('');
   const [slotNote, setSlotNote] = useState('FDM Printer #2 — Approved 1.5h slot');
   const [stepPhotoByKey, setStepPhotoByKey] = useState<Record<string, string>>({});
+  const [stepPhotoPreviewByKey, setStepPhotoPreviewByKey] = useState<Record<string, string>>({});
   const [statusNote, setStatusNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  const handleStepPhotoFileChange = (key: string, file: File | null) => {
+    if (!file) return;
+    setStepPhotoByKey((prev) => ({ ...prev, [key]: `photo://${file.name}` }));
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        const resultUrl = reader.result;
+        setStepPhotoPreviewByKey((prev) => ({ ...prev, [key]: resultUrl }));
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const clearStepPhoto = (key: string) => {
+    setStepPhotoByKey((prev) => {
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+    setStepPhotoPreviewByKey((prev) => {
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  };
 
   const refreshAll = async () => {
     try {
@@ -349,6 +376,9 @@ export const CollaborateTab: React.FC<CollaborateTabProps> = ({
                 <div style={{ display: 'grid', gap: 6 }}>
                   {wo.steps.map((st) => {
                     const key = `${wo.id}:${st.step}`;
+                    const inlinePreview =
+                      stepPhotoPreviewByKey[key] ??
+                      (st.photoRef && /^(data:image\/|https?:\/\/|\/)/.test(st.photoRef) ? st.photoRef : undefined);
                     return (
                       <div
                         key={st.step}
@@ -370,25 +400,62 @@ export const CollaborateTab: React.FC<CollaborateTabProps> = ({
                           Connect <code>{st.padFrom}</code> → <code>{st.padTo}</code> • {st.instruction}
                         </div>
                         {st.status === 'pending' ? (
-                          <div className="bp-row" style={{ marginTop: 6, flexWrap: 'wrap' }}>
-                            <input
-                              className="bp-input"
-                              style={{ flex: '1 1 160px', minWidth: 0 }}
-                              placeholder={`Photo note/file (e.g. photo://step-${st.step}.jpg)`}
-                              value={stepPhotoByKey[key] ?? ''}
-                              onChange={(e) => setStepPhotoByKey((p) => ({ ...p, [key]: e.target.value }))}
-                            />
-                            <button
-                              className="bp-btn primary"
-                              disabled={busy}
-                              onClick={() => void handleCompleteStep(wo.id, st.step)}
-                            >
-                              Verify Photo &amp; Mark Done
-                            </button>
+                          <div style={{ marginTop: 6, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                            <div className="bp-row" style={{ flexWrap: 'wrap' }}>
+                              <label className="bp-btn" style={{ display: 'inline-block' }}>
+                                Choose Photo
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  style={{ display: 'none' }}
+                                  onChange={(e) => handleStepPhotoFileChange(key, e.target.files?.[0] ?? null)}
+                                />
+                              </label>
+                              <input
+                                className="bp-input"
+                                style={{ flex: '1 1 160px', minWidth: 0 }}
+                                placeholder={`Photo note/file (e.g. photo://step-${st.step}.jpg)`}
+                                value={stepPhotoByKey[key] ?? ''}
+                                onChange={(e) => setStepPhotoByKey((p) => ({ ...p, [key]: e.target.value }))}
+                              />
+                              <button
+                                className="bp-btn primary"
+                                disabled={busy}
+                                onClick={() => void handleCompleteStep(wo.id, st.step)}
+                              >
+                                Verify Photo &amp; Mark Done
+                              </button>
+                            </div>
+                            {inlinePreview && (
+                              <div className="bp-step-photo-box">
+                                <img
+                                  src={inlinePreview}
+                                  alt={`Assembly step ${st.step} wiring preview`}
+                                  className="bp-step-photo-preview"
+                                />
+                                <div className="bp-row" style={{ justifyContent: 'space-between' }}>
+                                  <span className="bp-muted">{stepPhotoByKey[key] || 'Attached bench photo'}</span>
+                                  <button type="button" className="bp-btn" onClick={() => clearStepPhoto(key)}>
+                                    Remove Photo
+                                  </button>
+                                </div>
+                              </div>
+                            )}
                           </div>
                         ) : (
-                          <div className="bp-muted" style={{ marginTop: 4 }}>
-                            Verified by {st.completedBy} ({st.photoRef})
+                          <div style={{ marginTop: 4, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                            <div className="bp-muted">
+                              Verified by {st.completedBy} ({st.photoRef})
+                            </div>
+                            {inlinePreview && (
+                              <div className="bp-step-photo-box">
+                                <img
+                                  src={inlinePreview}
+                                  alt={`Verified assembly step ${st.step} photo`}
+                                  className="bp-step-photo-preview"
+                                />
+                              </div>
+                            )}
                           </div>
                         )}
                       </div>

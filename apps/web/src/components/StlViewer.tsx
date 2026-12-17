@@ -5,6 +5,7 @@ interface StlViewerProps {
   bottomStl?: ArrayBuffer;
   topStl?: ArrayBuffer;
   uiTheme?: 'studio' | 'midnight';
+  onSnapshot?: (dataUrl: string) => void;
 }
 
 function parseBinaryStlGeometry(buf: ArrayBuffer): THREE.BufferGeometry {
@@ -36,8 +37,10 @@ function parseBinaryStlGeometry(buf: ArrayBuffer): THREE.BufferGeometry {
   return geo;
 }
 
-export const StlViewer: React.FC<StlViewerProps> = ({ bottomStl, topStl, uiTheme = 'studio' }) => {
+export const StlViewer: React.FC<StlViewerProps> = ({ bottomStl, topStl, uiTheme = 'studio', onSnapshot }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
+  const onSnapshotRef = useRef(onSnapshot);
+  onSnapshotRef.current = onSnapshot;
   const [explodeLid, setExplodeLid] = useState(true);
   const [wireframe, setWireframe] = useState(false);
 
@@ -58,7 +61,7 @@ export const StlViewer: React.FC<StlViewerProps> = ({ bottomStl, topStl, uiTheme
     camera.position.set(0, -82, 56);
     camera.lookAt(0, 0, 8);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
     renderer.setSize(width, height);
     el.innerHTML = '';
     el.appendChild(renderer.domElement);
@@ -122,10 +125,19 @@ export const StlViewer: React.FC<StlViewerProps> = ({ bottomStl, topStl, uiTheme
     window.addEventListener('pointerup', onUp);
 
     let raf = 0;
+    let capturedSnapshot = false;
     const renderLoop = () => {
       raf = requestAnimationFrame(renderLoop);
       if (!dragging) group.rotation.z += 0.003;
       renderer.render(scene, camera);
+      if (!capturedSnapshot) {
+        capturedSnapshot = true;
+        try {
+          onSnapshotRef.current?.(renderer.domElement.toDataURL('image/png'));
+        } catch {
+          // Ignore snapshot capture errors in restricted contexts
+        }
+      }
     };
     renderLoop();
 

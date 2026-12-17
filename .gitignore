@@ -21,7 +21,6 @@ spikes/*/*.stl
 test-results/
 playwright-report/
 .env
+.env*
 .vercel
 api/_api_bundle.mjs
-
-.vercel

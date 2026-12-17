@@ -314,9 +314,16 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
   const [fabPreset, setFabPreset] = useState<'jlcpcb' | 'lioncircuits' | 'pcbpower'>('jlcpcb');
   const [pcbW, setPcbW] = useState(60);
   const [pcbD, setPcbD] = useState(54);
+  const [stlThumbnailUrl, setStlThumbnailUrl] = useState<string | null>(null);
   const [moduleFeedback, setModuleFeedback] = useState<string | null>(null);
   const [collabQuickMsg, setCollabQuickMsg] = useState<string | null>(null);
   const circuitIframeRef = useRef<HTMLIFrameElement | null>(null);
+
+  useEffect(() => {
+    if (!enclosureBuild?.ok) {
+      setStlThumbnailUrl(null);
+    }
+  }, [enclosureBuild]);
 
   const postCircuitToIframe = () => {
     const payload = buildCircuitJsPayloadForSpec(spec);
@@ -1606,7 +1613,12 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
                         )}
                       </div>
                       <React.Suspense fallback={<p className="bp-muted">Loading 3D STL viewer...</p>}>
-                        <LazyStlViewer bottomStl={enclosureBuild.bottomStl} topStl={enclosureBuild.topStl} uiTheme={uiTheme} />
+                        <LazyStlViewer
+                          bottomStl={enclosureBuild.bottomStl}
+                          topStl={enclosureBuild.topStl}
+                          uiTheme={uiTheme}
+                          onSnapshot={setStlThumbnailUrl}
+                        />
                       </React.Suspense>
                     </div>
                   )}
@@ -1688,6 +1700,95 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
                   <div className="bp-row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', borderBottom: '1px solid var(--bp-border)', paddingBottom: 8 }}>
                     <strong style={{ fontSize: 15 }}>Fab Lab Job Brief — {handoffPacket.projectId}</strong>
                     <span className="bp-muted">{handoffPacket.generatedAt}</span>
+                  </div>
+                  <div className="bp-brief-thumbs">
+                    <div className="bp-brief-thumb-card" data-testid="brief-enclosure-thumb">
+                      <div className="bp-brief-thumb-head">
+                        <strong>Enclosure Preview</strong>
+                        <span className="bp-muted">
+                          {enclosure.process.toUpperCase()} •{' '}
+                          {enclosure.process === 'laser' && laserEnclosure
+                            ? `${laserEnclosure.outerW}×${laserEnclosure.outerD}×${laserEnclosure.outerH} mm`
+                            : `${(pcbW + 2 * (enclosure.clearanceMm + enclosure.minWallMm)).toFixed(1)}×${(pcbD + 2 * (enclosure.clearanceMm + enclosure.minWallMm)).toFixed(1)} mm`}
+                        </span>
+                      </div>
+                      <div className="bp-brief-thumb-frame">
+                        {enclosure.process === 'laser' && laserEnclosure?.svg ? (
+                          <div
+                            className="bp-brief-thumb-svg"
+                            dangerouslySetInnerHTML={{ __html: laserEnclosure.svg }}
+                          />
+                        ) : enclosureBuild?.ok && stlThumbnailUrl ? (
+                          <img
+                            src={stlThumbnailUrl}
+                            alt="3D enclosure STL preview thumbnail"
+                            className="bp-brief-thumb-img"
+                          />
+                        ) : (
+                          <svg
+                            viewBox="0 0 220 120"
+                            className="bp-brief-thumb-svg"
+                            role="img"
+                            aria-label="Enclosure mechanical footprint blueprint"
+                          >
+                            <rect x="28" y="14" width="164" height="92" rx="8" fill="none" stroke="currentColor" strokeWidth="2.5" />
+                            <rect x="40" y="26" width="140" height="68" rx="4" fill="none" stroke="#ea580c" strokeWidth="1.5" strokeDasharray="4 3" />
+                            <circle cx="48" cy="34" r="3" fill="#ea580c" />
+                            <circle cx="172" cy="34" r="3" fill="#ea580c" />
+                            <circle cx="48" cy="86" r="3" fill="#ea580c" />
+                            <circle cx="172" cy="86" r="3" fill="#ea580c" />
+                            <rect x="96" y="10" width="28" height="7" rx="2" fill="#ea580c" />
+                            <text x="110" y="60" textAnchor="middle" fontSize="10" fill="currentColor" fontWeight="700">
+                              PCB {pcbW}×{pcbD} mm
+                            </text>
+                            <text x="110" y="74" textAnchor="middle" fontSize="8.5" fill="currentColor" opacity="0.75">
+                              Wall {enclosure.minWallMm} mm · Gap {enclosure.clearanceMm} mm
+                            </text>
+                          </svg>
+                        )}
+                      </div>
+                    </div>
+                    <div className="bp-brief-thumb-card" data-testid="brief-pcb-thumb">
+                      <div className="bp-brief-thumb-head">
+                        <strong>{pcbExport?.pcbSvg ? 'Custom PCB Layout' : 'Carrier / Breadboard Envelope'}</strong>
+                        <span className="bp-muted">
+                          {pcbExport
+                            ? `${pcbExport.boardDimensionsMm.width}×${pcbExport.boardDimensionsMm.height} mm`
+                            : `${pcbW}×${pcbD} mm`}
+                        </span>
+                      </div>
+                      <div
+                        className={`bp-brief-thumb-frame ${pcbExport?.pcbSvg ? 'pcb-dark' : ''}`}
+                      >
+                        {pcbExport?.pcbSvg ? (
+                          <div
+                            className="bp-brief-thumb-svg"
+                            dangerouslySetInnerHTML={{ __html: pcbExport.pcbSvg }}
+                          />
+                        ) : (
+                          <svg
+                            viewBox="0 0 220 120"
+                            className="bp-brief-thumb-svg"
+                            role="img"
+                            aria-label="Carrier electronics footprint thumbnail"
+                          >
+                            <rect x="20" y="16" width="180" height="88" rx="6" fill="none" stroke="#16a34a" strokeWidth="2" />
+                            <rect x="34" y="34" width="66" height="52" rx="4" fill="#16a34a" fillOpacity="0.14" stroke="#16a34a" strokeWidth="1.2" />
+                            <text x="67" y="63" textAnchor="middle" fontSize="9.5" fill="currentColor" fontWeight="700">
+                              MCU / DevKit
+                            </text>
+                            <rect x="114" y="30" width="72" height="24" rx="3" fill="#ea580c" fillOpacity="0.12" stroke="#ea580c" strokeWidth="1.2" />
+                            <text x="150" y="45" textAnchor="middle" fontSize="8.5" fill="currentColor">
+                              Sensors / I2C
+                            </text>
+                            <rect x="114" y="64" width="72" height="24" rx="3" fill="currentColor" fillOpacity="0.08" stroke="currentColor" strokeWidth="1" />
+                            <text x="150" y="79" textAnchor="middle" fontSize="8.5" fill="currentColor">
+                              Power / USB-C
+                            </text>
+                          </svg>
+                        )}
+                      </div>
+                    </div>
                   </div>
                   <h4>1. What This Part Is &amp; Exact Ask</h4>
                   <div><strong>Project Summary:</strong> {handoffPacket.brief.summary}</div>
