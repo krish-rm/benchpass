@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>circuitjs1 Isolated GPL Sandbox</title>
+    <style>
+      body { margin: 0; font-family: system-ui, sans-serif; background: #090e1a; color: #e2e8f0; padding: 10px; }
+      .bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; font-size: 12px; }
+      .pill { padding: 2px 8px; border-radius: 999px; background: #1e293b; border: 1px solid #334155; font-size: 11px; }
+      canvas { width: 100%; height: 210px; background: #020617; border: 1px solid #1e293b; border-radius: 6px; display: block; }
+      .row { display: flex; gap: 8px; align-items: center; margin-top: 8px; flex-wrap: wrap; font-size: 11px; }
+      button, a { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; border-radius: 5px; padding: 4px 9px; font-size: 11px; text-decoration: none; cursor: pointer; }
+      pre { margin: 8px 0 0 0; padding: 8px; background: #0f172a; border-radius: 6px; font-size: 10.5px; max-height: 95px; overflow: auto; color: #94a3b8; }
+    </style>
+  </head>
+  <body>
+    <div class="bar">
+      <div>
+        <strong>circuitjs1 Sandbox (GPL-Isolated Iframe)</strong>
+        <span id="railBadge" class="pill">Rail: V3P3 (3.30 V)</span>
+      </div>
+      <div class="row" style="margin-top:0">
+        <button id="togglePulseBtn" type="button">Toggle Peak Load Switch</button>
+        <a id="openFalstadLink" href="https://www.falstad.com/circuit/circuitjs.html" target="_blank" rel="noreferrer">Open Upstream circuitjs1 ↗</a>
+      </div>
+    </div>
+
+    <canvas id="simCanvas" width="640" height="210"></canvas>
+
+    <div class="row">
+      <span id="telemetryText">Idle current: 0.091 A | Peak pulse: 0.472 A | Vrail: 3.29 V</span>
+      <span style="color:#94a3b8">GPL-2.0 Notice: Isolated iframe boundary (`sharpie7/circuitjs1`) communicating strictly via `postMessage`.</span>
+    </div>
+    <pre id="netlistPreview"></pre>
+
+    <script>
+      const state = {
+        railId: 'V3P3',
+        nominalV: 3.3,
+        idleCurrentA: 0.091,
+        peakCurrentA: 0.472,
+        pulseOn: false,
+        phase: 0,
+        circuitText: '',
+      };
+
+      const canvas = document.getElementById('simCanvas');
+      const ctx = canvas.getContext('2d');
+      const railBadge = document.getElementById('railBadge');
+      const telemetryText = document.getElementById('telemetryText');
+      const netlistPreview = document.getElementById('netlistPreview');
+      const openFalstadLink = document.getElementById('openFalstadLink');
+
+      function updateMeta() {
+        railBadge.textContent = 'Rail: ' + state.railId + ' (' + state.nominalV.toFixed(2) + ' V)';
+        const activeA = state.pulseOn ? state.peakCurrentA : state.idleCurrentA;
+        const droopV = activeA * 0.09;
+        const vrail = Math.max(0, state.nominalV - droopV);
+        telemetryText.textContent =
+          'Current: ' + activeA.toFixed(3) + ' A (switch ' + (state.pulseOn ? 'CLOSED' : 'OPEN') +
+          ') | Vrail: ' + vrail.toFixed(3) + ' V | Droop: ' + (droopV * 1000).toFixed(1) + ' mV';
+        if (state.circuitText) {
+          netlistPreview.textContent = state.circuitText;
+          openFalstadLink.href = 'https://www.falstad.com/circuit/circuitjs.html?cct=' + encodeURIComponent(state.circuitText);
+        }
+      }
+
+      window.addEventListener('message', (ev) => {
+        const msg = ev.data;
+        if (!msg || msg.type !== 'BENCHPASS_CIRCUITJS_LOAD') return;
+        state.railId = String(msg.railId || 'V3P3');
+        state.nominalV = Number(msg.nominalV || 3.3);
+        state.idleCurrentA = Number(msg.idleCurrentA || 0.05);
+        state.peakCurrentA = Number(msg.peakCurrentA || 0.25);
+        state.circuitText = String(msg.circuitText || '');
+        updateMeta();
+      });
+
+      document.getElementById('togglePulseBtn').addEventListener('click', () => {
+        state.pulseOn = !state.pulseOn;
+        updateMeta();
+      });
+
+      function draw() {
+        state.phase = (state.phase + (state.pulseOn ? 3.2 : 1.1)) % 32;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Schematic loop
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(70, 42, 490, 125);
+
+        // Source block
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(42, 78, 56, 52);
+        ctx.strokeStyle = '#38bdf8';
+        ctx.strokeRect(42, 78, 56, 52);
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '11px monospace';
+        ctx.fillText(state.nominalV.toFixed(1) + 'V', 53, 108);
+
+        // Decoupling Cap branch
+        ctx.strokeStyle = '#94a3b8';
+        ctx.beginPath();
+        ctx.moveTo(210, 42); ctx.lineTo(210, 95);
+        ctx.moveTo(194, 95); ctx.lineTo(226, 95);
+        ctx.moveTo(194, 107); ctx.lineTo(226, 107);
+        ctx.moveTo(210, 107); ctx.lineTo(210, 167);
+        ctx.stroke();
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillText('10uF + 100nF', 172, 185);
+
+        // Base Load resistor
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(340, 78, 52, 52);
+        ctx.strokeStyle = '#38bdf8';
+        ctx.strokeRect(340, 78, 52, 52);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillText('IDLE', 351, 108);
+
+        // Pulsed Load branch
+        ctx.fillStyle = state.pulseOn ? '#7f1d1d' : '#1e293b';
+        ctx.fillRect(490, 78, 66, 52);
+        ctx.strokeStyle = state.pulseOn ? '#ef4444' : '#64748b';
+        ctx.strokeRect(490, 78, 66, 52);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillText(state.pulseOn ? 'PULSE ON' : 'PULSE OFF', 495, 108);
+
+        // Animated current dots along top rail
+        ctx.fillStyle = state.pulseOn ? '#fbbf24' : '#38bdf8';
+        for (let x = 80 + state.phase; x < 550; x += 32) {
+          ctx.beginPath();
+          ctx.arc(x, 42, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        requestAnimationFrame(draw);
+      }
+
+      updateMeta();
+      draw();
+      window.parent.postMessage({ type: 'BENCHPASS_CIRCUITJS_READY' }, '*');
+    </script>
+  </body>
+</html>

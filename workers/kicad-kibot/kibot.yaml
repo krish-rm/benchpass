@@ -1,0 +1,53 @@
+kibot:
+  version: 1
+
+preflight:
+  erc: true
+  drc: true
+  check_zone_fills: true
+
+outputs:
+  - name: jlcpcb_gerbers
+    comment: 'JLCPCB 2-Layer Gerber output'
+    type: gerber
+    dir: gerbers
+    options:
+      exclude_edge_layer: true
+      exclude_pads_from_silkscreen: true
+      use_aux_axis_as_origin: false
+      plot_sheet_reference: false
+      subtract_mask_from_silk: true
+    layers:
+      - F.Cu
+      - B.Cu
+      - F.Mask
+      - B.Mask
+      - F.SilkS
+      - B.SilkS
+      - F.Paste
+      - B.Paste
+      - Edge.Cuts
+
+  - name: jlcpcb_drill
+    comment: 'Excellon drill files'
+    type: excellon
+    dir: gerbers
+    options:
+      pth_and_npth_single_file: false
+      metric_units: true
+
+  - name: jlcpcb_position
+    comment: 'JLCPCB CPL pick-and-place'
+    type: position
+    dir: assembly
+    options:
+      format: CSV
+      units: millimeters
+      separate_files_for_front_and_back: false
+
+  - name: jlcpcb_bom
+    comment: 'JLCPCB BOM CSV'
+    type: bom
+    dir: assembly
+    options:
+      format: CSV
